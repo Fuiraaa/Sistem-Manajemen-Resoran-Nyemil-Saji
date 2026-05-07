@@ -1,0 +1,15 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* === Nyemil Saji Design System === */
+:root {
+    --parmesan: #FEF1A5;
+    --lime: #A69B02;
+    --olive: #746803;
+    --olive-dark: #4A4302;
+    --salmon: #B64926;
+    --maranara: #8E280C;
+    --maranara-dark: #6E1E09;
+    --maranara-light: #b8341a;
+}
