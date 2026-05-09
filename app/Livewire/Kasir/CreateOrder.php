@@ -23,13 +23,14 @@ class CreateOrder extends Component
     public $tax         = 0;
     public $discount    = 0;
     public $grandTotal  = 0;
+    public $activeCategory = '';
 
     public function mount()
     {
-        $this->tables = Table::where('status', 'Dipesan')
-            ->orWhere('status', 'Ditempati')
-            ->get();
+        $this->tables = Table::all();
         $this->menus = Menu::with('category')->get();
+        $grouped = $this->menus->groupBy('category.name');
+        $this->activeCategory = $grouped->keys()->first() ?? '';
     }
 
     public function addItem($menuId)
@@ -56,6 +57,28 @@ class CreateOrder extends Component
             ];
         }
         $this->calculateTotal();
+    }
+
+    public function incrementItem($index)
+    {
+        if (isset($this->orderItems[$index])) {
+            $this->orderItems[$index]['quantity']++;
+            $this->orderItems[$index]['subtotal'] = $this->orderItems[$index]['quantity'] * $this->orderItems[$index]['price'];
+            $this->calculateTotal();
+        }
+    }
+
+    public function decrementItem($index)
+    {
+        if (isset($this->orderItems[$index])) {
+            if ($this->orderItems[$index]['quantity'] <= 1) {
+                $this->removeItem($index);
+                return;
+            }
+            $this->orderItems[$index]['quantity']--;
+            $this->orderItems[$index]['subtotal'] = $this->orderItems[$index]['quantity'] * $this->orderItems[$index]['price'];
+            $this->calculateTotal();
+        }
     }
 
     public function removeItem($index)
@@ -103,6 +126,8 @@ class CreateOrder extends Component
 
             Table::find($this->selectedTable)->update(['status' => 'Ditempati']);
         });
+
+        $this->tables = Table::all();
 
         session()->flash('message', 'Order berhasil dibuat dan dikirim ke dapur!');
         $this->reset(['selectedTable', 'orderItems']);

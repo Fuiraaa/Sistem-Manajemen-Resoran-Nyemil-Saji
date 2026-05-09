@@ -5,8 +5,13 @@ namespace App\Livewire\Kasir;
 use Livewire\Component;
 use App\Models\Order;
 use App\Models\Payment;
+use App\Models\Menu;
 use Illuminate\Support\Facades\DB;
+use Livewire\Attributes\Layout;
+use Livewire\Attributes\Title;
 
+#[Layout('layouts.app')]
+#[Title('Proses Pembayaran — Nyemil Saji')]
 class PaymentProcess extends Component
 {
     public $orders;
@@ -14,10 +19,12 @@ class PaymentProcess extends Component
     public $paymentMethod = 'Tunai';
     public $amountPaid = 0;
     public $change = 0;
+    public $paidOrders;
 
     public function mount()
     {
         $this->loadOrders();
+        $this->loadPaidOrders();
     }
 
     public function loadOrders()
@@ -26,6 +33,15 @@ class PaymentProcess extends Component
             ->whereIn('status', ['Selesai'])
             ->where('payment_status', 'unpaid')
             ->orderBy('created_at', 'desc')
+            ->get();
+    }
+
+    public function loadPaidOrders()
+    {
+        $this->paidOrders = Order::with('table')
+            ->where('payment_status', 'paid')
+            ->orderBy('created_at', 'desc')
+            ->limit(20)
             ->get();
     }
 
@@ -59,6 +75,14 @@ class PaymentProcess extends Component
                 'change_amount' => $this->change,
             ]);
 
+            // Auto-reduce stock for each item
+            foreach ($this->selectedOrder->orderDetails as $detail) {
+                $menu = Menu::find($detail->menu_id);
+                if ($menu) {
+                    $menu->decrement('stock', $detail->quantity);
+                }
+            }
+
             $this->selectedOrder->update([
                 'payment_status' => 'paid',
                 'status' => 'Lunas',
@@ -71,6 +95,7 @@ class PaymentProcess extends Component
         session()->flash('message', 'Pembayaran berhasil! Kembalian: Rp ' . number_format($this->change, 0, ',', '.'));
         $this->reset(['selectedOrder', 'amountPaid', 'change', 'paymentMethod']);
         $this->loadOrders();
+        $this->loadPaidOrders();
     }
 
     public function render()

@@ -1,4 +1,4 @@
-<div>
+<div wire:poll.10s>
     <div class="page-header">
         <h1>Kitchen Display System</h1>
         <p>Monitor dan kelola pesanan dapur secara real-time</p>
@@ -42,7 +42,7 @@
                             <span style="font-size:13px;font-weight:700;color:var(--olive-dark);">Meja {{ $item->order->table->number }}</span>
                         </div>
                         <div style="display:flex;align-items:center;gap:4px;font-size:12px;color:#b45309;font-family:'Roboto Mono',monospace;">
-                            <i class="fas fa-clock"></i> {{ $item->menu->cook_time }} menit
+                            <i class="fas fa-clock"></i> {{ $item->menu->cook_time * $item->quantity }} menit
                         </div>
                     </div>
                     <div style="padding:14px;">
@@ -75,13 +75,62 @@
         <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:14px;">
             @foreach($cookingItems as $item)
                 @php
-                    $cookTime = $item->menu->cook_time;
-                    $elapsed = now()->diffInMinutes($item->cook_started_at);
-                    $remaining = max(0, $cookTime - $elapsed);
-                    $isOverdue = $remaining <= 0;
-                    $pct = min(100, ($elapsed / max(1, $cookTime)) * 100);
+                    $totalCookMinutes = $item->menu->cook_time * $item->quantity;
+                    $totalSeconds = $totalCookMinutes * 60;
+                    $startedAt = $item->cook_started_at->timestamp;
                 @endphp
-                <div class="kitchen-order-card cooking">
+                 <div class="kitchen-order-card cooking"
+                     x-data="{
+                         totalSeconds: {{ $totalSeconds }},
+                         startedAt: {{ $startedAt }},
+                         remaining: {{ $totalSeconds }},
+                         alarmActive: false,
+                         init() {
+                             this.tick();
+                             this._interval = setInterval(() => this.tick(), 1000);
+                         },
+                         tick() {
+                             let elapsed = Math.floor(Date.now() / 1000) - this.startedAt;
+                             this.remaining = Math.max(0, this.totalSeconds - elapsed);
+                             if (this.remaining === 0) {
+                                 clearInterval(this._interval);
+                                 if (!this.alarmActive) {
+                                     this.alarmActive = true;
+                                     this.playAlert();
+                                 }
+                             }
+                         },
+                         playAlert() {
+                             try {
+                                 let audio = new Audio('/sounds/freesound_community-kitchen-timer-33043.mp3');
+                                 audio.loop = true;
+                                 audio.volume = 0.5;
+                                 audio.play().catch(() => {});
+                                 this._audio = audio;
+                             } catch(e) {}
+                         },
+                         stopAlarm() {
+                             if (this._audio) {
+                                 this._audio.pause();
+                                 this._audio.currentTime = 0;
+                                 this._audio = null;
+                             }
+                             this.alarmActive = false;
+                         },
+                         destroy() {
+                             this.stopAlarm();
+                             if (this._interval) clearInterval(this._interval);
+                         },
+                         format(s) {
+                             let h = String(Math.floor(s / 3600)).padStart(2, '0');
+                             let m = String(Math.floor((s % 3600) / 60)).padStart(2, '0');
+                             let sec = String(s % 60).padStart(2, '0');
+                             return h + ':' + m + ':' + sec;
+                         },
+                         pct() {
+                             return Math.min(100, ((this.totalSeconds - this.remaining) / this.totalSeconds) * 100);
+                         }
+                     }">
                     <div class="card-header">
                         <div style="display:flex;align-items:center;gap:8px;">
                             <div style="width:30px;height:30px;background:var(--salmon);border-radius:8px;display:flex;align-items:center;justify-content:center;color:white;font-size:13px;font-weight:700;font-family:'Roboto Mono',monospace;">
@@ -89,26 +138,30 @@
                             </div>
                             <span style="font-size:13px;font-weight:700;color:var(--olive-dark);">Meja {{ $item->order->table->number }}</span>
                         </div>
-                        <div style="font-size:14px;font-weight:700;font-family:'Roboto Mono',monospace;color:{{ $isOverdue ? '#dc2626' : 'var(--salmon)' }};">
-                            {{ $isOverdue ? 'TERLAMBAT!' : $remaining.' mnt' }}
+                        <div x-show="remaining > 0"
+                             style="font-size:14px;font-weight:700;font-family:'Roboto Mono',monospace;color:var(--salmon);"
+                             x-text="format(remaining)"></div>
+                        <div x-show="remaining === 0"
+                             style="font-size:14px;font-weight:700;font-family:'Roboto Mono',monospace;color:#dc2626;">
+                            TERLAMBAT!
                         </div>
                     </div>
                     <div style="padding:14px;">
                         <div style="font-size:15px;font-weight:700;color:var(--olive-dark);margin-bottom:4px;">{{ $item->menu->name }}</div>
-                        <div style="font-size:13px;color:#9a7060;margin-bottom:10px;">{{ $item->quantity }}x porsi</div>
+                        <div style="font-size:13px;color:#9a7060;margin-bottom:10px;">{{ $item->quantity }}x porsi &middot; {{ $totalCookMinutes }} menit total</div>
 
-                        <!-- Progress Bar -->
                         <div style="margin-bottom:14px;">
                             <div style="display:flex;justify-content:space-between;font-size:11px;color:#9a7060;margin-bottom:4px;">
                                 <span>Progress memasak</span>
-                                <span style="font-family:'Roboto Mono',monospace;">{{ round($pct) }}%</span>
+                                <span style="font-family:'Roboto Mono',monospace;" x-text="Math.round(pct()) + '%'"></span>
                             </div>
                             <div class="progress-bar">
-                                <div class="fill" style="width:{{ $pct }}%;background:{{ $isOverdue ? '#dc2626' : '' }};"></div>
+                                <div class="fill"
+                                     :style="'width:' + Math.min(100, pct()) + '%;' + (remaining === 0 ? 'background:#dc2626;' : '')"></div>
                             </div>
                         </div>
 
-                        <button wire:click="finishCooking({{ $item->id }})"
+                        <button x-on:click="stopAlarm()" wire:click="finishCooking({{ $item->id }})"
                                 class="btn btn-success" style="width:100%;justify-content:center;">
                             <i class="fas fa-check-circle"></i> Selesai Dimasak
                         </button>

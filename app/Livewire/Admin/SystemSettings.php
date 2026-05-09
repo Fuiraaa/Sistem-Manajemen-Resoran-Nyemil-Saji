@@ -24,7 +24,14 @@ class SystemSettings extends Component
 
     public function mount()
     {
-        $this->restaurantName = config('app.name');
+        $this->restaurantName   = session('restaurant_name', config('app.name'));
+        $this->restaurantAddress = session('restaurant_address', '');
+        $this->restaurantPhone   = session('restaurant_phone', '');
+        $this->taxPercentage     = (float) session('tax_percentage', 10);
+        $this->paymentMethods    = session('payment_methods', ['Tunai', 'QRIS', 'Kartu']);
+        $this->openTime          = session('open_time', '08:00');
+        $this->closeTime         = session('close_time', '22:00');
+        $this->lowStockThreshold = (int) session('low_stock_threshold', 10);
     }
 
     public function saveSettings()
@@ -33,6 +40,17 @@ class SystemSettings extends Component
             'restaurantName'      => 'required|string|max:255',
             'taxPercentage'       => 'required|numeric|min:0|max:100',
             'lowStockThreshold'   => 'required|integer|min:0',
+        ]);
+
+        session([
+            'restaurant_name'    => $this->restaurantName,
+            'restaurant_address' => $this->restaurantAddress,
+            'restaurant_phone'   => $this->restaurantPhone,
+            'tax_percentage'     => (float) $this->taxPercentage,
+            'payment_methods'    => $this->paymentMethods,
+            'open_time'          => $this->openTime,
+            'close_time'         => $this->closeTime,
+            'low_stock_threshold' => (int) $this->lowStockThreshold,
         ]);
 
         session()->flash('message', 'Pengaturan berhasil disimpan!');

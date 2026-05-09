@@ -21,6 +21,11 @@ class OrderDetail extends Model
         'cook_finished_at'
     ];
 
+    protected $casts = [
+        'cook_started_at' => 'datetime',
+        'cook_finished_at' => 'datetime',
+    ];
+
     public function order(): BelongsTo
     {
         return $this->belongsTo(Order::class);

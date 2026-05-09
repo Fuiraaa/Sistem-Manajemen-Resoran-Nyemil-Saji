@@ -1,7 +1,6 @@
 import './bootstrap';
 
-import Alpine from 'alpinejs';
+// Alpine.js is bundled by Livewire v4 — no need to import separately
 
-window.Alpine = Alpine;
-
-Alpine.start();
+import Chart from 'chart.js/auto';
+window.Chart = Chart;

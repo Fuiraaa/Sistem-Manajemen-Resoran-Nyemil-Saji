@@ -54,8 +54,12 @@ class TableGrid extends Component
 
     public function assignTable($queueId)
     {
-        $queue          = TableQueue::find($queueId);
-        $availableTable = Table::where('status', 'Tersedia')->first();
+        $queue = TableQueue::find($queueId);
+
+        $availableTable = Table::where('status', 'Tersedia')
+            ->where('capacity', '>=', $queue->party_size)
+            ->orderBy('capacity')
+            ->first();
 
         if ($availableTable) {
             $availableTable->update(['status' => 'Dipesan']);
@@ -64,9 +68,9 @@ class TableGrid extends Component
                 'table_id' => $availableTable->id,
             ]);
             $this->loadData();
-            session()->flash('message', 'Meja ' . $availableTable->number . ' diassign ke ' . $queue->customer_name);
+            session()->flash('message', 'Meja ' . $availableTable->number . ' (' . $availableTable->capacity . ' org) diassign ke ' . $queue->customer_name);
         } else {
-            session()->flash('error', 'Tidak ada meja tersedia saat ini.');
+            session()->flash('error', 'Tidak ada meja tersedia dengan kapasitas cukup untuk ' . $queue->party_size . ' orang.');
         }
     }
 

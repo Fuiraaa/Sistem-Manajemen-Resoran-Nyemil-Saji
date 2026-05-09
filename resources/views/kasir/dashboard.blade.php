@@ -25,8 +25,30 @@
         <div class="stat-value">Pembayaran</div>
         <div class="stat-label">Proses transaksi</div>
     </a>
+    <div class="stat-card olive-card">
+        @php $available = \App\Models\Table::where('status', 'Tersedia')->count(); @endphp
+        <div class="stat-icon"><i class="fas fa-check-circle"></i></div>
+        <div class="stat-value">{{ $available }}</div>
+        <div class="stat-label">Meja Tersedia</div>
+    </div>
 </div>
 
-<!-- Live Tables Preview -->
-<livewire:kasir.table-grid />
+<!-- Ringkasan Status Meja -->
+<div class="card">
+    <div class="card-title"><i class="fas fa-table-cells" style="color:var(--maranara);margin-right:8px"></i>Ringkasan Status Meja</div>
+    <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:12px;">
+        @php
+            $allTables = \App\Models\Table::all();
+        @endphp
+        @forelse($allTables as $table)
+            <div class="table-card {{ $table->status == 'Tersedia' ? 'available' : ($table->status == 'Dipesan' ? 'reserved' : 'occupied') }}" style="cursor:default;">
+                <div style="font-size:10px;font-weight:600;text-transform:uppercase;letter-spacing:1px;color:#9a7060;margin-bottom:4px;">Meja</div>
+                <div class="table-num" style="font-size:22px;">{{ $table->number }}</div>
+                <div style="font-size:11px;color:#9a7060;margin-top:4px;">{{ $table->capacity }} org</div>
+            </div>
+        @empty
+            <p style="color:#9a7060;grid-column:1/-1;text-align:center;padding:16px;">Belum ada meja.</p>
+        @endforelse
+    </div>
+</div>
 @endsection

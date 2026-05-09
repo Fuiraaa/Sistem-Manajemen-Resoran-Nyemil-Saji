@@ -14,15 +14,43 @@ class Statistics extends Component
 {
     public $startDate;
     public $endDate;
+    public $filterPeriod = 'bulan';
     public $topMenus = [];
     public $peakHours = [];
     public $stats = [];
 
     public function mount()
     {
-        $this->startDate = Carbon::now()->startOfMonth()->format('Y-m-d');
-        $this->endDate   = Carbon::now()->endOfMonth()->format('Y-m-d');
+        $this->applyFilterPeriod();
         $this->generateStats();
+    }
+
+    public function updatedFilterPeriod()
+    {
+        $this->applyFilterPeriod();
+        $this->generateStats();
+    }
+
+    private function applyFilterPeriod()
+    {
+        if ($this->filterPeriod === 'custom') {
+            return;
+        }
+        switch ($this->filterPeriod) {
+            case 'hari':
+                $this->startDate = Carbon::now()->format('Y-m-d');
+                $this->endDate   = Carbon::now()->format('Y-m-d');
+                break;
+            case 'tahun':
+                $this->startDate = Carbon::now()->startOfYear()->format('Y-m-d');
+                $this->endDate   = Carbon::now()->endOfYear()->format('Y-m-d');
+                break;
+            case 'bulan':
+            default:
+                $this->startDate = Carbon::now()->startOfMonth()->format('Y-m-d');
+                $this->endDate   = Carbon::now()->endOfMonth()->format('Y-m-d');
+                break;
+        }
     }
 
     public function generateStats()
@@ -33,7 +61,8 @@ class Statistics extends Component
         ]);
 
         $orders = Order::with('orderDetails.menu')
-            ->whereBetween('created_at', [$this->startDate, $this->endDate])
+            ->whereDate('created_at', '>=', $this->startDate)
+            ->whereDate('created_at', '<=', $this->endDate)
             ->where('payment_status', 'paid')
             ->get();
 
@@ -41,7 +70,8 @@ class Statistics extends Component
         $this->topMenus = \DB::table('order_details')
             ->join('menus', 'order_details.menu_id', '=', 'menus.id')
             ->join('orders', 'order_details.order_id', '=', 'orders.id')
-            ->whereBetween('orders.created_at', [$this->startDate, $this->endDate])
+            ->whereDate('orders.created_at', '>=', $this->startDate)
+            ->whereDate('orders.created_at', '<=', $this->endDate)
             ->where('orders.payment_status', 'paid')
             ->select('menus.name', \DB::raw('SUM(order_details.quantity) as total_sold'))
             ->groupBy('menus.id', 'menus.name')
@@ -50,7 +80,8 @@ class Statistics extends Component
             ->get();
 
         // Peak Hours
-        $this->peakHours = Order::whereBetween('created_at', [$this->startDate, $this->endDate])
+        $this->peakHours = Order::whereDate('created_at', '>=', $this->startDate)
+            ->whereDate('created_at', '<=', $this->endDate)
             ->where('payment_status', 'paid')
             ->select(\DB::raw('HOUR(created_at) as hour'), \DB::raw('COUNT(*) as count'))
             ->groupBy('hour')
@@ -63,7 +94,8 @@ class Statistics extends Component
             'total_orders'  => $orders->count(),
             'avg_cook_time' => \DB::table('order_details')
                 ->join('orders', 'order_details.order_id', '=', 'orders.id')
-                ->whereBetween('orders.created_at', [$this->startDate, $this->endDate])
+                ->whereDate('orders.created_at', '>=', $this->startDate)
+                ->whereDate('orders.created_at', '<=', $this->endDate)
                 ->whereNotNull('cook_finished_at')
                 ->select(\DB::raw('AVG(TIMESTAMPDIFF(minute, cook_started_at, cook_finished_at)) as avg_time'))
                 ->first()->avg_time ?? 0,

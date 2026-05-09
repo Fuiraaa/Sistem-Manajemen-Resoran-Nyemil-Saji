@@ -138,11 +138,56 @@
     </div>
 </div>
 
+<hr style="border:none;border-top:2px solid #f0e0d0;margin:32px 0;">
+
+<!-- Riwayat Transaksi -->
+<div class="card">
+    <div class="card-title">
+        <i class="fas fa-clock-rotate" style="color:var(--olive);margin-right:8px"></i>Riwayat Transaksi (20 Terakhir)
+    </div>
+    @if($paidOrders->count() > 0)
+    <div style="overflow-x:auto;">
+        <table class="data-table">
+            <thead>
+                <tr>
+                    <th>Order</th>
+                    <th>Meja</th>
+                    <th>Total</th>
+                    <th>Waktu</th>
+                    <th>Status</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach($paidOrders as $order)
+                    <tr>
+                        <td style="font-family:'Roboto Mono',monospace;font-weight:600;">{{ $order->order_number }}</td>
+                        <td>Meja {{ $order->table->number ?? '-' }}</td>
+                        <td style="font-family:'Roboto Mono',monospace;font-weight:700;color:var(--maranara);">Rp {{ number_format($order->total + $order->tax, 0, ',', '.') }}</td>
+                        <td style="font-family:'Roboto Mono',monospace;font-size:12px;color:#9a7060;">{{ $order->created_at->format('d M H:i') }}</td>
+                        <td><span class="badge badge-done"><i class="fas fa-circle-check"></i> Lunas</span></td>
+                    </tr>
+                @endforeach
+            </tbody>
+        </table>
+    </div>
+    @else
+    <div style="text-align:center;padding:32px;color:#9a7060;">
+        <i class="fas fa-receipt" style="font-size:32px;opacity:0.2;margin-bottom:8px;"></i>
+        <p style="font-size:13px;">Belum ada transaksi lunas.</p>
+    </div>
+    @endif
+</div>
+
 <style>
     .form-group{margin-bottom:12px;}
     .form-label{display:block;font-size:11.5px;font-weight:700;text-transform:uppercase;letter-spacing:0.5px;color:var(--olive-dark);margin-bottom:6px;}
     .form-input{width:100%;padding:10px 13px;border-radius:9px;border:1.5px solid #e8d0c0;font-size:13.5px;font-family:'Inter',sans-serif;background:white;color:var(--olive-dark);outline:none;transition:border-color 0.2s,box-shadow 0.2s;}
     .form-input:focus{border-color:var(--maranara);box-shadow:0 0 0 3px rgba(142,40,12,0.12);}
     .form-error{color:#dc2626;font-size:11.5px;margin-top:3px;}
+    .data-table{width:100%;border-collapse:collapse;font-size:13px;}
+    .data-table th{padding:10px 12px;text-align:left;font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:0.5px;color:#9a7060;border-bottom:2px solid #f0e0d0;}
+    .data-table td{padding:10px 12px;border-bottom:1px solid #f5ebe0;}
+    .data-table tr:last-child td{border-bottom:none;}
+    .data-table tbody tr:hover{background:#fdf5ed;}
 </style>
 </div>

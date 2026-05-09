@@ -14,6 +14,8 @@
     <!-- Icons -->
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
 
+    <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='18' fill='%238E280C'/%3E%3Ctext x='50' y='68' font-size='55' text-anchor='middle' fill='%23FEF1A5' font-family='sans-serif'%3ENS%3C/text%3E%3C/svg%3E">
+
     @vite(['resources/css/app.css', 'resources/js/app.js'])
     @livewireStyles
 
@@ -605,11 +607,14 @@
                     <a href="{{ route('admin.user.management') }}" class="nav-item {{ request()->routeIs('admin.user.*') ? 'active' : '' }}">
                         <span class="nav-icon"><i class="fas fa-users"></i></span> Manajemen Pengguna
                     </a>
+                    <a href="{{ route('admin.menu.management') }}" class="nav-item {{ request()->routeIs('admin.menu.*') ? 'active' : '' }}">
+                        <span class="nav-icon"><i class="fas fa-bowl-food"></i></span> Menu & Stok
+                    </a>
                     <a href="{{ route('admin.financial.report') }}" class="nav-item {{ request()->routeIs('admin.financial.*') ? 'active' : '' }}">
                         <span class="nav-icon"><i class="fas fa-file-invoice-dollar"></i></span> Laporan Keuangan
                     </a>
-                    <a href="{{ route('admin.statistics') }}" class="nav-item {{ request()->routeIs('admin.statistics') ? 'active' : '' }}">
-                        <span class="nav-icon"><i class="fas fa-chart-bar"></i></span> Statistik
+                    <a href="{{ route('admin.discounts') }}" class="nav-item {{ request()->routeIs('admin.discounts') ? 'active' : '' }}">
+                        <span class="nav-icon"><i class="fas fa-tags"></i></span> Promo & Diskon
                     </a>
                     <a href="{{ route('admin.settings') }}" class="nav-item {{ request()->routeIs('admin.settings') ? 'active' : '' }}">
                         <span class="nav-icon"><i class="fas fa-sliders"></i></span> Pengaturan
@@ -618,9 +623,6 @@
 
                 @if(auth()->user()->hasRole('kasir'))
                     <div class="nav-section-label">Kasir</div>
-                    <a href="{{ route('kasir.dashboard') }}" class="nav-item {{ request()->routeIs('kasir.dashboard') ? 'active' : '' }}">
-                        <span class="nav-icon"><i class="fas fa-gauge-high"></i></span> Dashboard
-                    </a>
                     <a href="{{ route('kasir.table.grid') }}" class="nav-item {{ request()->routeIs('kasir.table.*') ? 'active' : '' }}">
                         <span class="nav-icon"><i class="fas fa-table-cells"></i></span> Grid Meja & Antrian
                     </a>
@@ -634,9 +636,6 @@
 
                 @if(auth()->user()->hasRole('koki'))
                     <div class="nav-section-label">Dapur</div>
-                    <a href="{{ route('koki.dashboard') }}" class="nav-item {{ request()->routeIs('koki.dashboard') ? 'active' : '' }}">
-                        <span class="nav-icon"><i class="fas fa-gauge-high"></i></span> Dashboard
-                    </a>
                     <a href="{{ route('koki.kitchen') }}" class="nav-item {{ request()->routeIs('koki.kitchen') ? 'active' : '' }}">
                         <span class="nav-icon"><i class="fas fa-fire-burner"></i></span> Kitchen Display
                     </a>
@@ -676,6 +675,7 @@
                 </div>
             @endif
             @yield('content')
+            {{ $slot ?? '' }}
         </main>
 
     @else

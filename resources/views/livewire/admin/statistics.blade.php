@@ -9,14 +9,25 @@
     <div class="card-title"><i class="fas fa-filter" style="color:var(--maranara);margin-right:8px"></i>Filter Periode</div>
     <form wire:submit.prevent="generateStats">
         <div style="display:flex;gap:14px;align-items:flex-end;flex-wrap:wrap;">
+            <div style="min-width:140px;">
+                <label class="form-label">Cepat</label>
+                <select wire:model="filterPeriod" class="form-input">
+                    <option value="hari">Hari Ini</option>
+                    <option value="bulan">Bulan Ini</option>
+                    <option value="tahun">Tahun Ini</option>
+                    <option value="custom">Kustom</option>
+                </select>
+            </div>
             <div style="flex:1;min-width:160px;">
                 <label class="form-label">Tanggal Mulai</label>
-                <input type="date" wire:model="startDate" class="form-input">
+                <input type="date" wire:model="startDate" class="form-input"
+                       {{ $filterPeriod !== 'custom' ? 'disabled' : '' }}>
                 @error('startDate') <div class="form-error">{{ $message }}</div> @enderror
             </div>
             <div style="flex:1;min-width:160px;">
                 <label class="form-label">Tanggal Selesai</label>
-                <input type="date" wire:model="endDate" class="form-input">
+                <input type="date" wire:model="endDate" class="form-input"
+                       {{ $filterPeriod !== 'custom' ? 'disabled' : '' }}>
                 @error('endDate') <div class="form-error">{{ $message }}</div> @enderror
             </div>
             <div>
@@ -49,49 +60,101 @@
 </div>
 
 <div style="display:grid;grid-template-columns:1fr 1fr;gap:20px;">
-    <!-- Top Menu -->
+    <!-- Top Menu Pie Chart -->
     <div class="card">
         <div class="card-title">
             <i class="fas fa-trophy" style="color:var(--lime);margin-right:8px"></i>Top 10 Menu Terlaris
         </div>
-        <div style="display:flex;flex-direction:column;gap:8px;">
-            @foreach($topMenus as $index => $menu)
-                <div style="display:flex;align-items:center;gap:10px;padding:10px 12px;background:#fdf5ed;border-radius:9px;">
-                    <div style="width:28px;height:28px;border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:700;flex-shrink:0;
-                        background:{{ $index < 3 ? 'var(--maranara)' : 'rgba(142,40,12,0.1)' }};
-                        color:{{ $index < 3 ? 'var(--parmesan)' : 'var(--maranara)' }};">
-                        {{ $index + 1 }}
-                    </div>
-                    <div style="flex:1;font-size:13.5px;font-weight:600;color:var(--olive-dark);">{{ $menu->name }}</div>
-                    <div style="font-size:13px;font-family:'Roboto Mono',monospace;font-weight:700;color:var(--maranara);">
-                        {{ $menu->total_sold }} <span style="font-size:11px;color:#9a7060;font-weight:400;">porsi</span>
-                    </div>
-                </div>
-            @endforeach
+        <div wire:key="menuChart-{{ $startDate }}-{{ $endDate }}"
+             style="position:relative;height:320px;display:flex;align-items:center;justify-content:center;">
+            <canvas x-init="
+                $nextTick(() => {
+                    let labels = @js($topMenus->pluck('name')->toArray());
+                    let values = @js($topMenus->pluck('total_sold')->toArray());
+                    let palette = ['#8E280C','#B64926','#746803','#A69B02','#FEF1A5','#C75B3A','#5A5202','#D99B82','#E8C4A0','#4A3A02'];
+                    let ctx = $el.getContext('2d');
+                    if (window._menuChart) window._menuChart.destroy();
+                    window._menuChart = new Chart(ctx, {
+                        type: 'doughnut',
+                        data: {
+                            labels: labels,
+                            datasets: [{
+                                data: values,
+                                backgroundColor: palette.slice(0, values.length),
+                                borderWidth: 2,
+                                borderColor: '#fff',
+                            }]
+                        },
+                        options: {
+                            responsive: true,
+                            maintainAspectRatio: false,
+                            plugins: {
+                                legend: {
+                                    position: 'right',
+                                    labels: {
+                                        font: { size: 11 },
+                                        padding: 12,
+                                        usePointStyle: true,
+                                        pointStyle: 'circle',
+                                    }
+                                },
+                                tooltip: {
+                                    callbacks: {
+                                        label: ctx => {
+                                            let total = ctx.dataset.data.reduce((a, b) => a + b, 0);
+                                            let pct = ((ctx.parsed / total) * 100).toFixed(1);
+                                            return ctx.label + ': ' + ctx.parsed + ' porsi (' + pct + '%)';
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    });
+                })
+            " id="topMenuChart" style="max-width:100%;max-height:100%;"></canvas>
         </div>
     </div>
 
-    <!-- Peak Hours -->
+    <!-- Peak Hours Chart -->
     <div class="card">
         <div class="card-title">
             <i class="fas fa-clock" style="color:var(--salmon);margin-right:8px"></i>Jam Tersibuk
         </div>
-        <div style="display:flex;flex-direction:column;gap:6px;">
-            @foreach($peakHours as $hour)
-                @php
-                    $maxCount = $peakHours->max('count');
-                    $pct = $maxCount > 0 ? ($hour->count / $maxCount) * 100 : 0;
-                @endphp
-                <div style="display:flex;align-items:center;gap:10px;">
-                    <div style="width:56px;font-size:12px;font-family:'Roboto Mono',monospace;color:var(--olive-dark);flex-shrink:0;">{{ str_pad($hour->hour, 2, '0', STR_PAD_LEFT) }}:00</div>
-                    <div style="flex:1;background:#f5ebe0;border-radius:4px;height:22px;overflow:hidden;">
-                        <div style="height:100%;width:{{ $pct }}%;background:{{ $pct > 70 ? 'var(--maranara)' : ($pct > 40 ? 'var(--salmon)' : 'var(--lime)') }};border-radius:4px;display:flex;align-items:center;padding-left:8px;">
-                            <span style="font-size:11px;font-weight:600;color:{{ $pct > 20 ? 'white' : 'transparent' }};">{{ $hour->count }}</span>
-                        </div>
-                    </div>
-                    <div style="width:40px;text-align:right;font-size:12px;font-family:'Roboto Mono',monospace;color:#9a7060;">{{ $hour->count }}</div>
-                </div>
-            @endforeach
+        <div wire:key="peakChart-{{ $startDate }}-{{ $endDate }}"
+             style="position:relative;height:320px;">
+            <canvas x-init="
+                $nextTick(() => {
+                    let labels = @js($peakHours->map(fn($h) => str_pad($h->hour, 2, '0', STR_PAD_LEFT).':00')->toArray());
+                    let values = @js($peakHours->pluck('count')->toArray());
+                    let ctx = $el.getContext('2d');
+                    if (window._peakChart) window._peakChart.destroy();
+                    window._peakChart = new Chart(ctx, {
+                        type: 'bar',
+                        data: {
+                            labels: labels,
+                            datasets: [{
+                                label: 'Order',
+                                data: values,
+                                backgroundColor: values.map(v =>
+                                    v > Math.max(...values) * 0.7 ? '#8E280C' :
+                                    v > Math.max(...values) * 0.4 ? '#B64926' : '#A69B02'
+                                ),
+                                borderRadius: 4,
+                            }]
+                        },
+                        options: {
+                            responsive: true,
+                            maintainAspectRatio: false,
+                            plugins: {
+                                legend: { display: false },
+                            },
+                            scales: {
+                                y: { beginAtZero: true, ticks: { stepSize: 1 } }
+                            }
+                        }
+                    });
+                })
+            " id="peakHourChart" style="width:100%;height:100%;"></canvas>
         </div>
     </div>
 </div>
@@ -108,5 +171,8 @@
     .form-input{width:100%;padding:10px 13px;border-radius:9px;border:1.5px solid #e8d0c0;font-size:13.5px;font-family:'Inter',sans-serif;background:white;color:var(--olive-dark);outline:none;transition:border-color 0.2s,box-shadow 0.2s;}
     .form-input:focus{border-color:var(--maranara);box-shadow:0 0 0 3px rgba(142,40,12,0.12);}
     .form-error{color:#dc2626;font-size:11.5px;margin-top:3px;}
+    select.form-input:disabled, input[type=date].form-input:disabled {
+        background:#f0e8e0;color:#b0a090;cursor:not-allowed;border-color:#e0d0c0;
+    }
 </style>
 </div>

@@ -8,6 +8,13 @@
     <p>Selamat datang, {{ auth()->user()->name }}. Berikut ringkasan operasional hari ini.</p>
 </div>
 
+@php
+    $lowStockMenus = \App\Models\Menu::with('category')
+        ->where('stock', '<', 10)
+        ->orderBy('stock')
+        ->get();
+@endphp
+
 <!-- Stat Cards -->
 <div style="display:grid; grid-template-columns:repeat(auto-fill, minmax(200px,1fr)); gap:16px; margin-bottom:24px;">
     <div class="stat-card maranara-card">
@@ -20,48 +27,79 @@
         <div class="stat-value">{{ \App\Models\Table::where('status', 'Tersedia')->count() }}</div>
         <div class="stat-label">Meja Tersedia</div>
     </div>
-    <div class="stat-card salmon-card">
-        <div class="stat-icon"><i class="fas fa-fire-burner"></i></div>
-        <div class="stat-value">{{ \App\Models\Table::where('status', 'Ditempati')->count() }}</div>
-        <div class="stat-label">Meja Ditempati</div>
-    </div>
     <div class="stat-card olive-card">
         <div class="stat-icon"><i class="fas fa-bowl-food"></i></div>
         <div class="stat-value">{{ \App\Models\Menu::count() }}</div>
         <div class="stat-label">Total Menu</div>
     </div>
-</div>
-
-<!-- Quick Access -->
-<div class="card">
-    <div class="card-title"><i class="fas fa-bolt" style="color:var(--lime);margin-right:8px"></i>Akses Cepat</div>
-    <div style="display:grid; grid-template-columns:repeat(auto-fill,minmax(160px,1fr)); gap:12px;">
-        <a href="{{ route('admin.table.management') }}" class="quick-link-card" style="background:rgba(142,40,12,0.06);border-color:rgba(142,40,12,0.15);">
-            <div style="width:44px;height:44px;background:var(--maranara);border-radius:12px;display:flex;align-items:center;justify-content:center;color:var(--parmesan);font-size:18px;"><i class="fas fa-chair"></i></div>
-            <span>Manajemen Meja</span>
-        </a>
-        <a href="{{ route('admin.financial.report') }}" class="quick-link-card" style="background:rgba(182,73,38,0.06);border-color:rgba(182,73,38,0.15);">
-            <div style="width:44px;height:44px;background:var(--salmon);border-radius:12px;display:flex;align-items:center;justify-content:center;color:white;font-size:18px;"><i class="fas fa-file-invoice-dollar"></i></div>
-            <span>Laporan Keuangan</span>
-        </a>
-        <a href="{{ route('admin.statistics') }}" class="quick-link-card" style="background:rgba(116,104,3,0.06);border-color:rgba(116,104,3,0.15);">
-            <div style="width:44px;height:44px;background:var(--olive);border-radius:12px;display:flex;align-items:center;justify-content:center;color:white;font-size:18px;"><i class="fas fa-chart-bar"></i></div>
-            <span>Statistik</span>
-        </a>
-        <a href="{{ route('admin.settings') }}" class="quick-link-card" style="background:rgba(166,155,2,0.06);border-color:rgba(166,155,2,0.15);">
-            <div style="width:44px;height:44px;background:var(--lime);border-radius:12px;display:flex;align-items:center;justify-content:center;color:white;font-size:18px;"><i class="fas fa-sliders"></i></div>
-            <span>Pengaturan</span>
-        </a>
+    <div class="stat-card salmon-card">
+        <div class="stat-icon"><i class="fas fa-exclamation-triangle"></i></div>
+        <div class="stat-value" style="color:{{ $lowStockMenus->count() > 0 ? '#dc2626' : 'var(--olive-dark)' }};">
+            {{ $lowStockMenus->count() }}
+        </div>
+        <div class="stat-label">Stok Menipis</div>
     </div>
 </div>
 
+<!-- Stock Alert -->
+@if($lowStockMenus->count() > 0)
+<div class="card" style="margin-bottom:24px;border-left:4px solid #dc2626;">
+    <div class="card-title" style="color:#dc2626;">
+        <i class="fas fa-bell" style="margin-right:8px;"></i>Peringatan Stok Menipis (&lt; 10 pcs)
+    </div>
+    <div style="overflow-x:auto;">
+        <table class="data-table">
+            <thead>
+                <tr>
+                    <th>Menu</th>
+                    <th>Kategori</th>
+                    <th>Stok Saat Ini</th>
+                    <th>Aksi</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach($lowStockMenus as $menu)
+                    <tr>
+                        <td style="font-weight:600;color:var(--olive-dark);">
+                            @if($menu->image)
+                                <img src="{{ asset('storage/' . $menu->image) }}"
+                                     style="width:32px;height:32px;border-radius:6px;object-fit:cover;margin-right:8px;vertical-align:middle;">
+                            @else
+                                <span style="display:inline-flex;width:32px;height:32px;border-radius:6px;background:#f0e0d0;align-items:center;justify-content:center;margin-right:8px;font-size:12px;color:#9a7060;"><i class="fas fa-image"></i></span>
+                            @endif
+                            {{ $menu->name }}
+                        </td>
+                        <td style="color:#9a7060;">{{ $menu->category->name ?? '-' }}</td>
+                        <td>
+                            <span style="display:inline-flex;align-items:center;gap:4px;padding:4px 10px;border-radius:6px;font-weight:700;font-family:'Roboto Mono',monospace;
+                                background:{{ $menu->stock <= 0 ? '#fce4e4' : ($menu->stock < 5 ? '#fff3e0' : '#fff8e1') }};
+                                color:{{ $menu->stock <= 0 ? '#dc2626' : ($menu->stock < 5 ? '#e65100' : '#f59e0b') }};">
+                                @if($menu->stock <= 0)
+                                    <i class="fas fa-times-circle" style="font-size:11px;"></i>
+                                @else
+                                    <i class="fas fa-box" style="font-size:11px;"></i>
+                                @endif
+                                {{ $menu->stock }}
+                            </span>
+                        </td>
+                        <td>
+                            <a href="{{ route('admin.menu.management') }}"
+                               class="btn btn-primary" style="padding:6px 14px;font-size:12px;">
+                                <i class="fas fa-plus"></i> Tambah Stok
+                            </a>
+                        </td>
+                    </tr>
+                @endforeach
+            </tbody>
+        </table>
+    </div>
+</div>
+@endif
+
 <style>
-.quick-link-card {
-    display:flex; flex-direction:column; align-items:center; gap:10px;
-    padding:20px 16px; border:1.5px solid; border-radius:12px;
-    text-decoration:none; transition:all 0.2s;
-}
-.quick-link-card:hover { transform:translateY(-2px); box-shadow:0 6px 18px rgba(0,0,0,0.1); }
-.quick-link-card span { font-size:13px; font-weight:600; color:var(--olive-dark); text-align:center; }
+    .data-table{width:100%;border-collapse:collapse;font-size:13px;}
+    .data-table th{padding:10px 12px;text-align:left;font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:0.5px;color:#9a7060;border-bottom:2px solid #f0e0d0;}
+    .data-table td{padding:10px 12px;border-bottom:1px solid #f5ebe0;}
+    .data-table tr:last-child td{border-bottom:none;}
 </style>
 @endsection
